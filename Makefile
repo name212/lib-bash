@@ -20,4 +20,4 @@ tests/keep-files/run: tests/run ## Run lib-bash unit tests with keeping temp tes
 
 upgrade/modules: ai/sync
 
-.PHONY: tests/run tests/keep-files/run repo/upgrade/common
+.PHONY: build tests/run tests/keep-files/run upgrade/modules

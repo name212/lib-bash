@@ -352,10 +352,18 @@ function create_bash_lib_if_need() {
 
     get_shebang_header > "$bash_lib_dest"
 
-    if ! write_lib_files "" "$bash_lib_dest" ".*\\/[0-9]+_base_.+\\.sh"; then
-        echo_red "Cannot write bash lib to dest '$bash_lib_dest'"
-        return 1
-    fi
+    local -a libs_dirs=("")
+    local parent_dir=""
+    if parent_dir="$(get_parent_dir)"; then
+        libs_dirs=("$parent_dir" "")
+     fi
+
+    for lib_dir in "${libs_dirs[@]}"; do
+        if ! write_lib_files "$lib_dir" "$bash_lib_dest" ".*\\/[0-9]+_base_.+\\.sh"; then
+            echo_red "Cannot write bash lib from '$lib_dir' to dest '$bash_lib_dest'"
+            return 1
+        fi
+    done
 
     for_chmod+=("$bash_lib_dest")
 

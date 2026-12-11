@@ -10,16 +10,16 @@ endif
 
 LIB_BASH_LIB_FILE = $(abspath $(SET_LIB_BASH_LIB_FILE))
 
-LIB_BASH_REMOTE_TMP_SYNC = /tmp/sync.sh
+LIB_BASH_REMOTE_TMP_SYNC = /tmp/main.sh
 LIB_BASH_REMOTE_DEST_SYNC_DIR = /root/sync
-LIB_BASH_REMOTE_DEST_SYNC = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/sync.sh
+LIB_BASH_REMOTE_DEST_SYNC = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/main.sh
 LIB_BASH_REMOTE_TMP_CONF = /tmp/sync-conf.env
 LIB_BASH_REMOTE_DEST_CONF = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/conf.env
 
 ##@ lib-bash. Build
 
 lib-bash/build/main: export DEST_FILE = $(LIB_BASH_MAIN_FILE)
-lib-bash/build/main: ## Build sync.sh
+lib-bash/build/main: ## Build main file
 	@parent_dir=""; \
 	if [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
 		parent_dir="$(_INC_MK_LIB_BASH_ROOT_DIR)"; \
@@ -35,7 +35,7 @@ lib-bash/build/lib: ## Build libraries lib.sh, lib-bash.sh and lib-shebang.sh
 	fi; \
 	PARENT_BUILD_ROOT_DIR="$$parent_dir" "$(_INC_MK_LIB_BASH_ROOT_DIR)/hack/build.sh"
 
-lib-bash/build/all: lib-bash/build/main lib-bash/build/lib ## Build sync and libraries
+lib-bash/build/all: lib-bash/build/main lib-bash/build/lib ## Build main and libraries
 
 ##@ lib-bash. Submodule
 
@@ -44,7 +44,7 @@ lib-bash/upgrade/module: ## Upgrade lib-bash submodule in your repo
 	@${INCLUDE_MAKEFILE_GIT_MODULE} \
 	update_submodule_to_latest "$(_INC_MK_LIB_BASH_ROOT_DIR)" "lib-bash" "$${CHECKOUT_TO:-}"
 
-##@ lib-bash. Deploy sync.sh and/or config to host
+##@ lib-bash. Deploy main and/or config to host
 
 define INCLUDE_LIB_BASH_PORT_ARG
 function port_arg_scp() { \
@@ -103,7 +103,7 @@ __lib-bash/check/host-passed:
 		exit_with_err "host 'user@ip' not passed via HOST param"; \
 	fi
 
-lib-bash/deploy/sync/to-tmp: __lib-bash/check/host-passed _lib-bash/check/install/ssh ## Deploy sync.sh to remote host to /tmp dir
+lib-bash/deploy/sync/to-tmp: __lib-bash/check/host-passed _lib-bash/check/install/ssh ## Deploy main to remote host to /tmp dir
 	@##~ HOST=USER@IP - Remote host to deploy. Required
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@${INCLUDE_LIB_BASH_PORT_ARG} \
@@ -125,7 +125,7 @@ lib-bash/deploy/conf/to-tmp: __lib-bash/check/host-passed _lib-bash/check/instal
 		scp $${port_arg} "$$CONF" "$$HOST:$(LIB_BASH_REMOTE_TMP_CONF)"; \
 	fi
 
-lib-bash/deploy/cleanup/tmp: __lib-bash/check/host-passed _lib-bash/check/install/ssh ## Remove sync.sh and conf from /tmp on remote host
+lib-bash/deploy/cleanup/tmp: __lib-bash/check/host-passed _lib-bash/check/install/ssh ## Remove main and conf from /tmp on remote host
 	@##~ HOST=USER@IP - Remote host to deploy. Required
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@${INCLUDE_LIB_BASH_PORT_ARG} \
@@ -186,7 +186,7 @@ lib-bash/deploy/debug/with-sudo-password: lib-bash/build lib-bash/deploy/with-su
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@##~ CONF=PATH    - Conf path. Optional
 
-lib-bash/deploy/cleanup/with-sudo-password: __lib-bash/check/host-passed _lib-bash/check/install/ssh lib-bash/deploy/cleanup/tmp ## Remove sync.sh and config from /root/sync and /tmp using sudo password
+lib-bash/deploy/cleanup/with-sudo-password: __lib-bash/check/host-passed _lib-bash/check/install/ssh lib-bash/deploy/cleanup/tmp ## Remove main and config from /root/sync and /tmp using sudo password
 	@##~ HOST=USER@IP - Remote host to cleanup. Required
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@${INCLUDE_LIB_BASH_PORT_ARG} \
@@ -197,7 +197,7 @@ lib-bash/deploy/cleanup/with-sudo-password: __lib-bash/check/host-passed _lib-ba
 	echo ""; \
 	ssh $$connect_args "echo $$PASSD | sudo -S sh -c 'rm -f $(LIB_BASH_REMOTE_DEST_SYNC); rm -f $(LIB_BASH_REMOTE_DEST_CONF); rmdir $(LIB_BASH_REMOTE_DEST_SYNC_DIR) || true'"
 
-lib-bash/deploy/cleanup/no-sudo-password: __lib-bash/check/host-passed _lib-bash/check/install/ssh lib-bash/deploy/cleanup/tmp ## Remove sync.sh and config from /root/sync and /tmp using passwordless sudo
+lib-bash/deploy/cleanup/no-sudo-password: __lib-bash/check/host-passed _lib-bash/check/install/ssh lib-bash/deploy/cleanup/tmp ## Remove main and config from /root/sync and /tmp using passwordless sudo
 	@##~ HOST=USER@IP - Remote host to cleanup. Required
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@${INCLUDE_LIB_BASH_PORT_ARG} \

@@ -35,7 +35,7 @@ jobs:
         env:
           TARGET_NAME: "build"
           FILES_TO_CHECK: "lib.*\\.sh"
-          HAS_DIFF_MSG: "Targets scripts was not rebuild. Please run 'make build/all' and commit"
+          HAS_DIFF_MSG: "Targets scripts was not rebuild. Please run 'make build' and commit"
         run: make common/git/check/has-diff
 
   tests:

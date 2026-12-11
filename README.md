@@ -9,16 +9,15 @@ Should be installed on the build/development machine:
 - `make`
 - GNU `sort` (with `-V` version sort support), GNU `find`, GNU `sed`, `grep` (with `-P` PCRE support)
 - `ssh`, `scp`, `stty` (for remote deploy targets)
-- Uses [makefile-inc/common](https://github.com) (included via `makefile-agents`)
+- Uses [makefile-inc/agents-dev](https://github.com/makefile-inc/agents-dev) (included via `makefile-agents`)
 
 ## Install
 
 ### As submodule
 
-1. Add `lib-bash` (and `makefile-common` if not already present) as a Git submodule:
+1. Add `lib-bash` as a Git submodule:
 
 ```bash
-git submodule add git@github.com:makefile-inc/common.git makefile-common
 git submodule add git@github.com:name212/lib-bash.git lib-bash
 ```
 

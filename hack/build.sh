@@ -196,8 +196,7 @@ function write_main_header() {
     fi
 
     local header="src/main_header.sh"
-
-    if [ -s "$header" ]; then
+    if header="$(get_path_for_file "$header")"; then
         echo_green "Write main header $header to $destination"
         if [ -z "$should_append" ]; then
             cat "$header" > "$destination"
@@ -213,7 +212,7 @@ function write_main_header() {
 function write_main_footer() {
     local footer_file="src/main_footer.sh"
 
-    if [ -s "$footer_file" ]; then
+    if footer_file="$(get_path_for_file "$footer_file" 2>/dev/null)" && [ -s "$footer_file" ]; then
         echo_green "Write main footer $footer_file to $destination"
         write_file "$footer_file" "$destination"
     fi

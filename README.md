@@ -9,16 +9,15 @@ Should be installed on the build/development machine:
 - `make`
 - GNU `sort` (with `-V` version sort support), GNU `find`, GNU `sed`, `grep` (with `-P` PCRE support)
 - `ssh`, `scp`, `stty` (for remote deploy targets)
-- Uses [makefile-inc/common](https://github.com) (included via `makefile-agents`)
+- Uses [makefile-inc/agents-dev](https://github.com/makefile-inc/agents-dev) (included via `makefile-agents`)
 
 ## Install
 
 ### As submodule
 
-1. Add `lib-bash` (and `makefile-common` if not already present) as a Git submodule:
+1. Add `lib-bash` as a Git submodule:
 
 ```bash
-git submodule add git@github.com:makefile-inc/common.git makefile-common
 git submodule add git@github.com:name212/lib-bash.git lib-bash
 ```
 
@@ -27,7 +26,7 @@ git submodule add git@github.com:name212/lib-bash.git lib-bash
 ```bash
 pushd .
 cd lib-bash
-git fetch -a && git checkout v0.1.0
+git fetch -a && git checkout v0.2.0
 popd
 ```
 
@@ -36,14 +35,14 @@ popd
 - If you already include `makefile-common`:
 
 ```Makefile
-include \$(CURDIR)/makefile-common/include.mk.inc
-include \$(CURDIR)/lib-bash/include.mk.inc
+include $(CURDIR)/makefile-common/include.mk.inc
+include $(CURDIR)/lib-bash/include.mk.inc
 ```
 
 - Or include `include.mk.full.inc` (also pulls `makefile-common` from `makefile-agents`):
 
 ```Makefile
-include \$(CURDIR)/lib-bash/include.mk.full.inc
+include $(CURDIR)/lib-bash/include.mk.full.inc
 ```
 
 **WARNING!** If you use submodules in GitHub Actions, configure `actions/checkout` with `submodules: "recursive"`:
@@ -55,13 +54,13 @@ include \$(CURDIR)/lib-bash/include.mk.full.inc
         with:
           fetch-depth: 0
           submodules: "recursive"
-          ref: \${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
 ```
 
 ### Update as submodule
 
 ```bash
-make lib-bash/upgrade/module CHECKOUT_TO="v0.1.0"
+make lib-bash/upgrade/module CHECKOUT_TO="v0.2.0"
 ```
 
 or to the latest tag:
@@ -89,14 +88,14 @@ set -Eeuo pipefail
 
 main_exit_code="0"
 
-if main "\$@"; then
+if main "$@"; then
     true
 else
-    main_exit_code="\$?"
-    screen_print_exit_code_for_extract "\$main_exit_code"
+    main_exit_code="$?"
+    screen_print_exit_code_for_extract "$main_exit_code"
 fi
 
-exit "\$main_exit_code"
+exit "$main_exit_code"
 
 # end idempotent run
 }
@@ -132,7 +131,7 @@ WRITE_SHEBANG_LIB_BEFORE_MAIN=true make lib-bash/build/main
 Inside your entrypoint (before `set -Eeuo pipefail` or Bash-specific syntax), call `rerun_script_with_new_shebang "$0" "$@"` when `BASH_VERSION` is empty:
 
 ```sh
-if [ -z "\${BASH_VERSION:-}" ]; then
+if [ -z "${BASH_VERSION:-}" ]; then
     rerun_script_with_new_shebang "0" "@"
 fi
 ```

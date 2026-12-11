@@ -21,6 +21,10 @@ if [ -n "${DEST_FILE:-}" ]; then
     destination="$DEST_FILE"
 fi
 
+if [[ "$destination" != /* ]]; then
+    destination="${WORKING_DIR}/${destination}"
+fi
+
 declare -a for_chmod=("$destination")
 
 declare -A skip_build=()

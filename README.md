@@ -36,14 +36,14 @@ popd
 - If you already include `makefile-common`:
 
 ```Makefile
-include \$(CURDIR)/makefile-common/include.mk.inc
-include \$(CURDIR)/lib-bash/include.mk.inc
+include $(CURDIR)/makefile-common/include.mk.inc
+include $(CURDIR)/lib-bash/include.mk.inc
 ```
 
 - Or include `include.mk.full.inc` (also pulls `makefile-common` from `makefile-agents`):
 
 ```Makefile
-include \$(CURDIR)/lib-bash/include.mk.full.inc
+include $(CURDIR)/lib-bash/include.mk.full.inc
 ```
 
 **WARNING!** If you use submodules in GitHub Actions, configure `actions/checkout` with `submodules: "recursive"`:
@@ -55,7 +55,7 @@ include \$(CURDIR)/lib-bash/include.mk.full.inc
         with:
           fetch-depth: 0
           submodules: "recursive"
-          ref: \${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
 ```
 
 ### Update as submodule
@@ -89,14 +89,14 @@ set -Eeuo pipefail
 
 main_exit_code="0"
 
-if main "\$@"; then
+if main "$@"; then
     true
 else
-    main_exit_code="\$?"
-    screen_print_exit_code_for_extract "\$main_exit_code"
+    main_exit_code="$?"
+    screen_print_exit_code_for_extract "$main_exit_code"
 fi
 
-exit "\$main_exit_code"
+exit "$main_exit_code"
 
 # end idempotent run
 }
@@ -132,7 +132,7 @@ WRITE_SHEBANG_LIB_BEFORE_MAIN=true make lib-bash/build/main
 Inside your entrypoint (before `set -Eeuo pipefail` or Bash-specific syntax), call `rerun_script_with_new_shebang "$0" "$@"` when `BASH_VERSION` is empty:
 
 ```sh
-if [ -z "\${BASH_VERSION:-}" ]; then
+if [ -z "${BASH_VERSION:-}" ]; then
     rerun_script_with_new_shebang "0" "@"
 fi
 ```

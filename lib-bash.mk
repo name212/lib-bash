@@ -1,8 +1,8 @@
 ifndef SET_LIB_BASH_MAIN_FILE
-  SET_LIB_BASH_MAIN_FILE = $(CURDIR)/sync.sh
+  SET_LIB_BASH_MAIN_FILE = $(CURDIR)/main.sh
 endif
 
-LIB_BASH_SYNC_FILE = $(abspath $(SET_LIB_BASH_MAIN_FILE))
+LIB_BASH_MAIN_FILE = $(abspath $(SET_LIB_BASH_MAIN_FILE))
 
 ifndef SET_LIB_BASH_LIB_FILE
   SET_LIB_BASH_LIB_FILE = $(CURDIR)/lib.sh
@@ -18,8 +18,8 @@ LIB_BASH_REMOTE_DEST_CONF = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/conf.env
 
 ##@ lib-bash. Build
 
-lib-bash/build: export DEST_FILE = $(LIB_BASH_SYNC_FILE)
-lib-bash/build: ## Build sync.sh
+lib-bash/build/main: export DEST_FILE = $(LIB_BASH_MAIN_FILE)
+lib-bash/build/main: ## Build sync.sh
 	@parent_dir=""; \
 	if [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
 		parent_dir="$(_INC_MK_LIB_BASH_ROOT_DIR)"; \
@@ -35,7 +35,7 @@ lib-bash/build/lib: ## Build libraries lib.sh, lib-bash.sh and lib-shebang.sh
 	fi; \
 	PARENT_BUILD_ROOT_DIR="$$parent_dir" "$(_INC_MK_LIB_BASH_ROOT_DIR)/hack/build.sh"
 
-lib-bash/build/all: lib-bash/build lib-bash/build/lib ## Build sync and libraries
+lib-bash/build/all: lib-bash/build/main lib-bash/build/lib ## Build sync and libraries
 
 ##@ lib-bash. Submodule
 
@@ -108,7 +108,7 @@ lib-bash/deploy/sync/to-tmp: __lib-bash/check/host-passed _lib-bash/check/instal
 	@##~ PORT=PORT    - Port for connect. Optional, Default: 22.
 	@${INCLUDE_LIB_BASH_PORT_ARG} \
 	port_arg="$$(port_arg_scp)"; \
-	scp $${port_arg} "$(LIB_BASH_SYNC_FILE)" "$$HOST:$(LIB_BASH_REMOTE_TMP_SYNC)"
+	scp $${port_arg} "$(LIB_BASH_MAIN_FILE)" "$$HOST:$(LIB_BASH_REMOTE_TMP_SYNC)"
 
 lib-bash/deploy/conf/to-tmp: __lib-bash/check/host-passed _lib-bash/check/install/ssh ## Deploy config to remote host to /tmp dir
 	@##~ HOST=USER@IP - Remote host to deploy. Required
@@ -204,7 +204,7 @@ lib-bash/deploy/cleanup/no-sudo-password: __lib-bash/check/host-passed _lib-bash
 	connect_args="$$(connect_args_ssh)"; \
 	ssh $$connect_args "sudo sh -c 'rm -f $(LIB_BASH_REMOTE_DEST_SYNC); rm -f $(LIB_BASH_REMOTE_DEST_CONF); rmdir $(LIB_BASH_REMOTE_DEST_SYNC_DIR) || true'"
 
-.PHONY: lib-bash/build lib-bash/build/lib lib-bash/build/all lib-bash/upgrade/module \
+.PHONY: lib-bash/build/main lib-bash/build/lib lib-bash/build/all lib-bash/upgrade/module \
 	_lib-bash/check/install/stty _lib-bash/check/install/ssh __lib-bash/check/host-passed \
 	lib-bash/deploy/sync/to-tmp lib-bash/deploy/conf/to-tmp lib-bash/deploy/cleanup/tmp \
 	__lib-bash/deploy/with-sudo-password __lib-bash/deploy/no-sudo-password \

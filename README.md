@@ -27,7 +27,7 @@ git submodule add git@github.com:name212/lib-bash.git lib-bash
 ```bash
 pushd .
 cd lib-bash
-git fetch -a && git checkout v0.1.0
+git fetch -a && git checkout v0.2.0
 popd
 ```
 
@@ -61,7 +61,7 @@ include $(CURDIR)/lib-bash/include.mk.full.inc
 ### Update as submodule
 
 ```bash
-make lib-bash/upgrade/module CHECKOUT_TO="v0.1.0"
+make lib-bash/upgrade/module CHECKOUT_TO="v0.2.0"
 ```
 
 or to the latest tag:

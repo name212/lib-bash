@@ -3,10 +3,9 @@
 set -Eeuo pipefail
 
 # Args passwd va envs:
-#   PARENT_BUILD_ROOT_DIR - pass this module dir if use as submodule
+#   PARENT_BUILD_ROOT_DIR - comma-separated parent module dirs (from base to specific) if used as submodule
 #   DEST_FILE - pass if need rewrite destination of sync script
-#   SKIP_FILES - comma separated files names in libs to skip
-#   SKIP_BASH_LIB_FILES - comma separated files names in bash-lib to skip
+#   SKIP_BASH_LIB_FILES - comma separated files names in libs to skip (also supports SKIP_FILES)
 #   BUILD_AS_LIB - if passed build libraries file only
 #   WRITE_SHEBANG_LIB_BEFORE_MAIN - pass non empty if need write shebang lib before main header
 
@@ -23,6 +22,11 @@ fi
 
 if [[ "$destination" != /* ]]; then
     destination="${WORKING_DIR}/${destination}"
+fi
+
+declare -a PARENT_DIRS=()
+if [ -n "${PARENT_BUILD_ROOT_DIR:-}" ]; then
+    IFS=',' read -r -a PARENT_DIRS <<< "$PARENT_BUILD_ROOT_DIR"
 fi
 
 declare -a for_chmod=("$destination")
@@ -62,10 +66,7 @@ function get_lib_dest() {
 }
 
 function get_parent_dir() {
-    local parent_dir="${PARENT_BUILD_ROOT_DIR:-}"
-
-    if [ -n "$parent_dir" ]; then
-        echo -n "$parent_dir"
+    if [[ "${#PARENT_DIRS[@]}" -gt 0 ]]; then
         return 0
     fi
 
@@ -80,31 +81,39 @@ function get_path_for_file() {
         return 0
     fi
 
-    local full_path=""
-
-    local parent_dir=""
-    if parent_dir="$(get_parent_dir)"; then
-        full_path="${parent_dir}/$path"
-        if [ -f "$full_path" ]; then
-            echo -n "$full_path"
-            return 0
-        fi
+    if get_parent_dir; then
+        local idx=$(( ${#PARENT_DIRS[@]} - 1 ))
+        while [[ "$idx" -ge 0 ]]; do
+            local parent_dir="${PARENT_DIRS[$idx]}"
+            if [ -n "$parent_dir" ]; then
+                local full_path="${parent_dir}/$path"
+                if [ -f "$full_path" ]; then
+                    echo -n "$full_path"
+                    return 0
+                fi
+            fi
+            ((idx--)) || true
+        done
     fi
-    
+
     echo_red "Cannot found '$path' when build"
     echo_red "If you use this as submodule, please pass PARENT_BUILD_ROOT_DIR env"
     return 1
 }
 
 function calc_skipped_files() {
-    if [ -z "${SKIP_FILES:-}" ]; then
+    local raw_skip="${SKIP_BASH_LIB_FILES:-${SKIP_FILES:-}}"
+    if [ -z "$raw_skip" ]; then
         return 0
     fi
 
     echo_yellow "Skip files passed:"
     declare -a list_skip_build=()
-    IFS=',' read -r -a list_skip_build <<< "$SKIP_FILES"
+    IFS=',' read -r -a list_skip_build <<< "$raw_skip"
     for sk in "${list_skip_build[@]}"; do
+        if [ -z "$sk" ]; then
+            continue
+        fi
         echo_yellow "  $sk"
         skip_build["$sk"]="true"
     done
@@ -124,23 +133,24 @@ function remove_begin_spaces() {
 function trim_parent_dir_for_path_to_out() {
     local pt="$1"
 
-    local lib_bash_prefix="lib-bash"
-
-    local res="${lib_bash_prefix}/${pt}"
-
-    local parent_dir=""
-    if ! parent_dir="$(get_parent_dir)"; then
-        echo -n "$res"
+    if ! get_parent_dir; then
+        echo -n "${base_working}/${pt}"
         return 0
     fi
 
-    local stripped="${pt#"${parent_dir}"}"
-
-    if [[ "$stripped" == "$pt" ]]; then
-        res="${base_working}/${pt}"
-    else
-        res="${lib_bash_prefix}${stripped}"
-    fi
+    local res="${base_working}/${pt}"
+    for parent_dir in "${PARENT_DIRS[@]}"; do
+        if [ -z "$parent_dir" ]; then
+            continue
+        fi
+        local stripped="${pt#"${parent_dir}"}"
+        if [[ "$stripped" != "$pt" ]]; then
+            local prefix=""
+            prefix="$(basename "$parent_dir")"
+            res="${prefix}${stripped}"
+            break
+        fi
+    done
 
     echo -n "$res"
 
@@ -357,10 +367,9 @@ function create_bash_lib_if_need() {
     get_shebang_header > "$bash_lib_dest"
 
     local -a libs_dirs=("")
-    local parent_dir=""
-    if parent_dir="$(get_parent_dir)"; then
-        libs_dirs=("$parent_dir" "")
-     fi
+    if get_parent_dir; then
+        libs_dirs=("${PARENT_DIRS[@]}" "")
+    fi
 
     for lib_dir in "${libs_dirs[@]}"; do
         if ! write_lib_files "$lib_dir" "$bash_lib_dest" ".*\\/[0-9]+_base_.+\\.sh"; then
@@ -428,10 +437,9 @@ function main() {
 
     local -a libs_dirs=("")
 
-    local parent_dir=""
-    if parent_dir="$(get_parent_dir)"; then
-        libs_dirs=("$parent_dir" "")
-    fi
+    if get_parent_dir; then
+        libs_dirs=("${PARENT_DIRS[@]}" "")
+     fi
 
     for lib_dir in "${libs_dirs[@]}"; do
         echo_green "Write libs from '$lib_dir'"

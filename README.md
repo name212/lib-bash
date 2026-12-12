@@ -26,7 +26,7 @@ git submodule add git@github.com:name212/lib-bash.git lib-bash
 ```bash
 pushd .
 cd lib-bash
-git fetch -a && git checkout v0.3.0
+git fetch -a && git checkout v0.4.0
 popd
 ```
 
@@ -60,7 +60,7 @@ include $(CURDIR)/lib-bash/include.mk.full.inc
 ### Update as submodule
 
 ```bash
-make lib-bash/upgrade/module CHECKOUT_TO="v0.3.0"
+make lib-bash/upgrade/module CHECKOUT_TO="v0.4.0"
 ```
 
 or to the latest tag:
@@ -115,6 +115,19 @@ make lib-bash/build/main
 ```
 
 #### Build Customization Options
+
+- **Multi-layer repository inheritance (`PARENT_BUILD_ROOT_DIR`)**: When building a repository that extends an intermediate `lib-bash`-based repository (e.g. `lib-bash` -> `vps-init` -> your repository), pass a comma-separated list of parent directories ordered from base to most specific. Modules are merged layer by layer in `sort -V` order, and file overrides resolve from most specific to base:
+
+```Makefile
+VPS_INIT_DIR = $(CURDIR)/vps-init
+LIB_BASH_DIR = $(VPS_INIT_DIR)/lib-bash
+
+SET_LIB_BASH_MAIN_FILE = $(CURDIR)/sync.sh
+include $(LIB_BASH_DIR)/include.mk.full.inc
+
+lib-bash/build/main: export PARENT_BUILD_ROOT_DIR = $(LIB_BASH_ROOT_DIR),$(VPS_INIT_DIR)
+build: lib-bash/build/main
+```
 
 - **Skip specific `lib-bash` modules (`SKIP_BASH_LIB_FILES`)**: Pass a comma-separated list of file basenames from `lib-bash/src/include/` to exclude them from the compiled bundle:
 

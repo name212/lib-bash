@@ -16,12 +16,14 @@ LIB_BASH_REMOTE_DEST_SYNC = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/main.sh
 LIB_BASH_REMOTE_TMP_CONF = /tmp/sync-conf.env
 LIB_BASH_REMOTE_DEST_CONF = $(LIB_BASH_REMOTE_DEST_SYNC_DIR)/conf.env
 
+LIB_BASH_ROOT_DIR= $(_INC_MK_LIB_BASH_ROOT_DIR)
+
 ##@ lib-bash. Build
 
 lib-bash/build/main: export DEST_FILE = $(LIB_BASH_MAIN_FILE)
 lib-bash/build/main: ## Build main file
-	@parent_dir=""; \
-	if [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
+	@parent_dir="$${PARENT_BUILD_ROOT_DIR:-}"; \
+	if [ -z "$$parent_dir" ] && [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
 		parent_dir="$(_INC_MK_LIB_BASH_ROOT_DIR)"; \
 	fi; \
 	PARENT_BUILD_ROOT_DIR="$$parent_dir" "$(_INC_MK_LIB_BASH_ROOT_DIR)/hack/build.sh"
@@ -29,8 +31,8 @@ lib-bash/build/main: ## Build main file
 lib-bash/build/lib: export DEST_FILE = $(LIB_BASH_LIB_FILE)
 lib-bash/build/lib: export BUILD_AS_LIB = true
 lib-bash/build/lib: ## Build libraries lib.sh, lib-bash.sh and lib-shebang.sh
-	@parent_dir=""; \
-	if [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
+	@parent_dir="$${PARENT_BUILD_ROOT_DIR:-}"; \
+	if [ -z "$$parent_dir" ] && [[ "$(_INC_MK_LIB_BASH_ROOT_DIR)" != "$(CURDIR)" ]]; then \
 		parent_dir="$(_INC_MK_LIB_BASH_ROOT_DIR)"; \
 	fi; \
 	PARENT_BUILD_ROOT_DIR="$$parent_dir" "$(_INC_MK_LIB_BASH_ROOT_DIR)/hack/build.sh"

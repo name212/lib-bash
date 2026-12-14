@@ -5,6 +5,8 @@ set -Eeuo pipefail
 __PRIVATE_TEST_YAML_RES="true"
 __PRIVATE_TEST_YAML_TMP_DIR=""
 
+# shellcheck disable=SC2329
+# shellcheck disable=SC2317
 function __cleanup_yaml_test_tmp() {
     local target="${__PRIVATE_TEST_YAML_TMP_DIR:-}"
     if [ -n "$target" ] && [ -d "$target" ]; then
@@ -39,6 +41,8 @@ function _yaml_assert_str_eq() {
     return 0
 }
 
+# shellcheck disable=SC2329
+# shellcheck disable=SC2317
 function _yaml_upper_transform() {
     local val="${1:-}"
     local key="${2:-}"

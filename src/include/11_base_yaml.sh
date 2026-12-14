@@ -197,7 +197,7 @@ function yaml_check_valid_file() {
 }
 
 # Extract a scalar value by key path from a YAML or JSON content string.
-# Outputs the extracted value to stdout.
+# Outputs the extracted value to stdout (or empty string when OPTIONAL=true and key is missing/null).
 #
 #   Arguments:
 #     $1 - YAML or JSON content string.
@@ -205,8 +205,11 @@ function yaml_check_valid_file() {
 #     $2 - Key name or nested path without leading dot '.' (e.g. "version", "services.api.image", "items[0].name").
 #          Required.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 and output empty string instead of failing when key is missing or null.
+#
 #   Return errors:
-#     1 - Content is invalid YAML/JSON or value extraction failed.
+#     1 - Content is invalid YAML/JSON, key is missing/null (unless OPTIONAL=true), or extraction failed.
 #     255 - Content argument is missing or key path is empty.
 # shellcheck disable=SC2329
 function yaml_extract_val() {
@@ -234,12 +237,20 @@ function yaml_extract_val() {
         return 1
     fi
 
+    if [[ "$val" == "null" ]]; then
+        if [[ "${OPTIONAL:-}" == "true" ]]; then
+            return 0
+        fi
+        echo_error "key '${key_path}' is missing or null"
+        return 1
+    fi
+
     echo -n "$val"
     return 0
 }
 
 # Extract a scalar value by key path from a YAML or JSON file.
-# Outputs the extracted value to stdout.
+# Outputs the extracted value to stdout (or empty string when OPTIONAL=true and key is missing/null).
 #
 #   Arguments:
 #     $1 - Path to YAML or JSON file.
@@ -247,8 +258,11 @@ function yaml_extract_val() {
 #     $2 - Key name or nested path without leading dot '.' (e.g. "version", "services.api.image", "items[0].name").
 #          Required.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 and output empty string instead of failing when key is missing or null.
+#
 #   Return errors:
-#     1 - File is missing/invalid YAML/JSON or value extraction failed.
+#     1 - File is missing/invalid YAML/JSON, key is missing/null (unless OPTIONAL=true), or extraction failed.
 #     255 - File path or key path is empty.
 # shellcheck disable=SC2329
 function yaml_extract_val_from_file() {
@@ -276,6 +290,14 @@ function yaml_extract_val_from_file() {
         return 1
     fi
 
+    if [[ "$val" == "null" ]]; then
+        if [[ "${OPTIONAL:-}" == "true" ]]; then
+            return 0
+        fi
+        echo_error "key '${key_path}' is missing or null in yaml file '${file_path}'"
+        return 1
+    fi
+
     echo -n "$val"
     return 0
 }
@@ -299,8 +321,11 @@ function yaml_extract_val_from_file() {
 #            0 - Success; transformed value written to stdout.
 #            [1-255] - Transform failed; abort extraction.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 without modifying destination dict when document has no keys.
+#
 #   Return errors:
-#     1 - Key or value extraction or transformation failed.
+#     1 - Key or value extraction or transformation failed, or document has no keys (unless OPTIONAL=true).
 #     255 - Invalid arguments, destination is not dict, or callback is undeclared.
 # shellcheck disable=SC2329
 function __yaml_extract_key_val() {
@@ -339,6 +364,14 @@ function __yaml_extract_key_val() {
         readarray -t keys <<< "$keys_raw"
     fi
 
+    if [ "${#keys[@]}" -eq "0" ]; then
+        if [[ "${OPTIONAL:-}" == "true" ]]; then
+            return 0
+        fi
+        echo_error "yaml document contains no keys"
+        return 1
+    fi
+
     local -n __yaml_extract_key_val_dest_dict="$dest_dict_name"
     local k=""
     for k in "${keys[@]}"; do
@@ -375,8 +408,11 @@ function __yaml_extract_key_val() {
 #            0 - Success; transformed value written to stdout.
 #            [1-255] - Transform failed; abort extraction.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 without modifying destination dict when document has no keys.
+#
 #   Return errors:
-#     1 - Content is invalid YAML/JSON or extraction/transform failed.
+#     1 - Content is invalid YAML/JSON, document has no keys (unless OPTIONAL=true), or extraction/transform failed.
 #     255 - Invalid arguments, destination is not dict, or callback is undeclared.
 # shellcheck disable=SC2329
 function yaml_extract_key_val() {
@@ -422,9 +458,10 @@ function yaml_extract_key_val() {
 #
 #   Envs:
 #     CAN_EMPTY_YAML_FILE=true - Allow empty YAML/JSON file without error (dest dict remains untouched).
+#     OPTIONAL=true - Return 0 without modifying destination dict when document has no keys.
 #
 #   Return errors:
-#     1 - File is missing/invalid YAML/JSON or extraction/transform failed.
+#     1 - File is missing/invalid YAML/JSON, document has no keys (unless OPTIONAL=true), or extraction/transform failed.
 #     255 - Invalid arguments, destination is not dict, or callback is undeclared.
 # shellcheck disable=SC2329
 function yaml_extract_key_val_from_file() {
@@ -476,8 +513,11 @@ function yaml_extract_key_val_from_file() {
 #            0 - Success; transformed value written to stdout.
 #            [1-255] - Transform failed; abort extraction.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 without modifying destination array when key is missing, null, or empty array.
+#
 #   Return errors:
-#     1 - Array extraction or transformation failed.
+#     1 - Array extraction or transformation failed, or key is missing/empty (unless OPTIONAL=true).
 #     255 - Invalid arguments, destination is not array, or callback is undeclared.
 # shellcheck disable=SC2329
 function __yaml_extract_array() {
@@ -506,6 +546,20 @@ function __yaml_extract_array() {
         return 255
     fi
 
+    local key_type=""
+    if ! key_type="$("$run_fun" "$yaml_str_or_file" -r ".${key_path} | type")"; then
+        echo_error "cannot determine type for key '${key_path}'"
+        return 1
+    fi
+
+    if [[ "$key_type" == "null" ]]; then
+        if [[ "${OPTIONAL:-}" == "true" ]]; then
+            return 0
+        fi
+        echo_error "array key '${key_path}' is missing or null"
+        return 1
+    fi
+
     local vals_raw=""
     if ! vals_raw="$("$run_fun" "$yaml_str_or_file" -r ".${key_path}[]")"; then
         echo_error "cannot extract array elements for key '${key_path}'"
@@ -515,6 +569,14 @@ function __yaml_extract_array() {
     local -a raw_items=()
     if [ -n "$vals_raw" ]; then
         readarray -t raw_items <<< "$vals_raw"
+    fi
+
+    if [ "${#raw_items[@]}" -eq "0" ]; then
+        if [[ "${OPTIONAL:-}" == "true" ]]; then
+            return 0
+        fi
+        echo_error "array for key '${key_path}' is empty"
+        return 1
     fi
 
     local -n __yaml_extract_array_dest_arr="$dest_arr_name"
@@ -550,8 +612,11 @@ function __yaml_extract_array() {
 #            0 - Success; transformed value written to stdout.
 #            [1-255] - Transform failed; abort extraction.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 without modifying destination array when key is missing, null, or empty array.
+#
 #   Return errors:
-#     1 - Content is invalid YAML/JSON or extraction/transform failed.
+#     1 - Content is invalid YAML/JSON, key is missing/empty (unless OPTIONAL=true), or extraction/transform failed.
 #     255 - Invalid arguments, destination is not array, or callback is undeclared.
 # shellcheck disable=SC2329
 function yaml_extract_array() {
@@ -598,8 +663,11 @@ function yaml_extract_array() {
 #            0 - Success; transformed value written to stdout.
 #            [1-255] - Transform failed; abort extraction.
 #
+#   Envs:
+#     OPTIONAL=true - Return 0 without modifying destination array when key is missing, null, or empty array.
+#
 #   Return errors:
-#     1 - File is missing/invalid YAML/JSON or extraction/transform failed.
+#     1 - File is missing/invalid YAML/JSON, key is missing/empty (unless OPTIONAL=true), or extraction/transform failed.
 #     255 - Invalid arguments, destination is not array, or callback is undeclared.
 # shellcheck disable=SC2329
 function yaml_extract_array_from_file() {

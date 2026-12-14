@@ -832,6 +832,7 @@ function yaml_set_key() {
 }
 
 # Set a value by key path in a YAML or JSON file in-place.
+# Creates the file initialized with '{}' if it does not exist or is empty.
 #
 #   Arguments:
 #     $1 - Path to YAML or JSON file.
@@ -848,7 +849,7 @@ function yaml_set_key() {
 #     YAML_SET_TYPE=type - Default value type ("str", "num", "bool", "null", "raw").
 #
 #   Return errors:
-#     [1-254] - File is missing/invalid YAML/JSON, value type validation failed, or yq failed.
+#     [1-254] - File creation failed, file is invalid YAML/JSON, value type validation failed, or yq failed.
 #     255 - File path or key path is empty.
 # shellcheck disable=SC2329
 function yaml_set_key_in_file() {
@@ -860,6 +861,28 @@ function yaml_set_key_in_file() {
     if [ -z "$file_path" ] || [ -z "$key_path" ]; then
         echo_error "yaml file path or key path is empty"
         return 255
+    fi
+
+    if [ ! -f "$file_path" ]; then
+        local parent_dir=""
+        parent_dir="$(dirname "$file_path")"
+        if [ -n "$parent_dir" ] && [ ! -d "$parent_dir" ]; then
+            if ! mkdir -p "$parent_dir"; then
+                echo_error "cannot create parent directory '${parent_dir}' for yaml file '${file_path}'"
+                return 1
+            fi
+        fi
+        if ! touch "$file_path"; then
+            echo_error "cannot create yaml file '${file_path}'"
+            return 1
+        fi
+    fi
+
+    if [ ! -s "$file_path" ]; then
+        if ! printf '{}\n' > "$file_path"; then
+            echo_error "cannot initialize empty yaml file '${file_path}'"
+            return 1
+        fi
     fi
 
     if ! yaml_check_valid_file "$file_path"; then

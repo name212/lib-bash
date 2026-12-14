@@ -18,6 +18,6 @@ tests/keep-files/run: tests/run ## Run lib-bash unit tests with keeping temp tes
 
 ##@ lib-bash. Upgrade common and agents-dev modules
 
-upgrade/modules: ai/sync
+repo/upgrade/modules: ai/sync
 
-.PHONY: build tests/run tests/keep-files/run upgrade/modules
+.PHONY: build tests/run tests/keep-files/run repo/upgrade/modules

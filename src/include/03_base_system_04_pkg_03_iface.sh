@@ -76,6 +76,36 @@ function check_packages_installed() {
     return 0
 }
 
+# Check for automatically installed packages that are no longer required and
+# ask the user whether to remove them. Disallowing removal is not an error.
+# For package managers that do not support the "no longer required" state,
+# does nothing and returns 0.
+#
+#   Arguments:
+#     $1 - Not-ask marker (CONST_NOT_ASK_VAL) to remove packages without asking user.
+#          Optional. Default: CONST_ASK_VAL
+#
+#   Return errors:
+#     1 - Cannot resolve package manager command, detect packages, or remove packages.
+#     254 - Cannot read user answer.
+#     255 - User answer timeout expired.
+# shellcheck disable=SC2329
+function autoremove_packages() {
+    local not_ask="${1:-$CONST_ASK_VAL}"
+
+    local autoremove_fun=""
+    if ! autoremove_fun="$(get_package_cmd autoremove)"; then
+        return 1
+    fi
+
+    if ! "$autoremove_fun" "$not_ask"; then
+        echo_error "Cannot autoremove packages!"
+        return 1
+    fi
+
+    return 0
+}
+
 # Cleanup package manager cache
 #
 #   Arguments:

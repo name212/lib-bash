@@ -49,6 +49,37 @@ function apk_remove() {
     return 0
 }
 
+# Check for apk packages that were automatically installed and are no longer required.
+# apk does not support the "no longer required" package state, so this is a no-op
+# that writes nothing to stdout.
+#
+#   Arguments:
+#     No arguments
+#
+#   Return errors:
+#     0 - Always succeeds.
+# shellcheck disable=SC2329
+function apk_get_autoremove_packages() {
+    return 0
+}
+
+# Remove apk packages that were automatically installed and are no longer required.
+# apk does not support the "no longer required" package state, so this is a no-op
+# that returns without error.
+#
+#   Arguments:
+#     $1 - Not-ask marker. Ignored.
+#          Optional. Default: ""
+#
+#   Return errors:
+#     0 - Always succeeds.
+# shellcheck disable=SC2329
+function apk_autoremove() {
+    local not_ask="${1:-}"
+    echo_debug "apk does not support autoremove (not_ask='${not_ask}'), skip"
+    return 0
+}
+
 # Clean apk package cache
 #
 #   Arguments:

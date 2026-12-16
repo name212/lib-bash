@@ -48,3 +48,20 @@ function apk_remove() {
 
     return 0
 }
+
+# Clean apk package cache
+#
+#   Arguments:
+#     No arguments
+#
+#   Return errors:
+#     1 - Cannot clean apk package cache.
+# shellcheck disable=SC2329
+function apk_cleanup_cache() {
+    if ! apk cache clean; then
+        echo_error "Cannot run apk cache clean!"
+        return 1
+    fi
+
+    return 0
+}

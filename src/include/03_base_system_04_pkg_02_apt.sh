@@ -49,6 +49,23 @@ function apt_remove() {
     return 0
 }
 
+# Clean apt package cache
+#
+#   Arguments:
+#     No arguments
+#
+#   Return errors:
+#     1 - Cannot clean apt package cache.
+# shellcheck disable=SC2329
+function apt_cleanup_cache() {
+    if ! apt clean; then
+        echo_error "Cannot run apt clean!"
+        return 1
+    fi
+
+    return 0
+}
+
 # Stop apt unattended upgrades
 #
 #   Arguments:

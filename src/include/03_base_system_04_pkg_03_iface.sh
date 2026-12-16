@@ -76,6 +76,28 @@ function check_packages_installed() {
     return 0
 }
 
+# Cleanup package manager cache
+#
+#   Arguments:
+#     No arguments
+#
+#   Return errors:
+#     1 - Cannot resolve package manager command or clean packages cache.
+# shellcheck disable=SC2329
+function cleanup_packages_cache() {
+    local cleanup_fun=""
+    if ! cleanup_fun="$(get_package_cmd cleanup_cache)"; then
+        return 1
+    fi
+
+    if ! "$cleanup_fun"; then
+        echo_error "Cannot cleanup packages cache!"
+        return 1
+    fi
+
+    return 0
+}
+
 # shellcheck disable=SC2329
 function remove_packages() {
     local search_fun=""

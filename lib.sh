@@ -6975,7 +6975,7 @@ function __sub_args_get_names() {
         return 1
     fi
 
-    if [[ "$yaml_type" != "!!map" ]]; then
+    if [[ "$yaml_type" != "!!map" ]] && [[ "$yaml_type" != "object" ]]; then
         echo_error "sub-args yaml for ${desc} should be dict, but got '${yaml_type}'"
         return 255
     fi

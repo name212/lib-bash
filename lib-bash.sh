@@ -1635,6 +1635,11 @@ function is_timeout_exceeded() {
 
 # Start lib-bash/src/include/03_base_system_01_bash_01_base.sh
 
+# shellcheck disable=SC2034
+CONST_ARCH_AMD64="amd64"
+# shellcheck disable=SC2034
+CONST_ARCH_ARM64="arm64"
+
 # shellcheck disable=SC2329
 function trap_all() {
     local fn="${1:-}"
@@ -1802,6 +1807,54 @@ function do_retry_func() {
 
     echo_error "$action failed after $attempts attempts"
     return "$last_ret_code"
+}
+
+# Print normalized release archive architecture name for the current machine.
+# Known architectures are mapped to CONST_ARCH_* constants. If the architecture
+# is unknown and failing is disabled, the raw uname value is printed.
+# Writes the architecture name to stdout without a trailing newline.
+#
+#   Arguments:
+#     $1 - If passed true - fail with error on unknown arch.
+#          Otherwise - print raw arch from uname for unknown arch.
+#          Optional. Default: true
+#
+#   Return errors:
+#     1 - Cannot detect machine architecture or architecture is unsupported when $1 is true.
+# shellcheck disable=SC2329
+function get_system_arch() {
+    local should_fail="${1:-true}"
+    local machine_arch=""
+    if ! machine_arch="$(uname -m)"; then
+        echo_error "Cannot detect machine architecture"
+        return 1
+    fi
+
+    machine_arch="$(trim_spaces "$machine_arch")"
+
+    if [ -z "$machine_arch" ]; then
+        echo_error "Cannot detect machine architecture"
+        return 1
+    fi
+
+    case "$machine_arch" in
+        x86_64|amd64)
+            echo -n "$CONST_ARCH_AMD64"
+            return 0
+            ;;
+        aarch64|arm64)
+            echo -n "$CONST_ARCH_ARM64"
+            return 0
+            ;;
+        *)
+            if [[ "$should_fail" == "true" ]]; then
+                echo_error "Unsupported machine architecture '$machine_arch'"
+                return 1
+            fi
+            echo -n "$machine_arch"
+            return 0
+            ;;
+    esac
 }
 
 # End lib-bash/src/include/03_base_system_01_bash_01_base.sh
